@@ -57,9 +57,32 @@ CREATE TABLE {targetTable}
                     .Cast<DataRow>()
                     .Select(row => new AfasEndpointConfiguration
                     {
-                        Endpoint = (string)row["endpoint"],
+                        Connector = (string)row["connector"],
                         TargetTable = $"[custstg].[{(string)row["target_table"]}]",
-                    });
+                        PageSize = (int)row["page_size"]
+                    })
+                    .ToList();
+
+                foreach (DataRow row in dataSet.Tables[2].Rows)
+                {
+                    string connector = (string)row["connector"];
+
+                    AfasEndpointConfiguration afasEndpoint = configuration.Endpoints.FirstOrDefault(e => e.Connector == connector);
+
+                    if (afasEndpoint != null)
+                    {
+                        string fieldId = (string)row["field_id"];
+                        int @operator = (int)row["operator"];
+                        string value = (string)row["value"];
+
+                        afasEndpoint.Filters.Add(new AfasFilter
+                        {
+                            FieldId = fieldId,
+                            Operator = @operator,
+                            Value = value
+                        });
+                    }
+                }
 
                 return configuration;
             }

@@ -36,10 +36,10 @@ namespace Afas.Core.Execution
             IDefinitionProvider definitionProvider = new AfasEndpointDefinitionProvider(client);
 
             IEnumerable<Task> tasks = afasConfiguration.Endpoints
-                .Select(e =>
+                .Select(endpoint =>
                 {
                     AfasEndpointExecution afasEndpointExecution = new AfasEndpointExecution(databaseOperations, definitionProvider, endpointClientFactory);
-                    return afasEndpointExecution.ExecuteAsync(e.Endpoint, e.TargetTable, cancellationToken);
+                    return afasEndpointExecution.ExecuteAsync(endpoint, cancellationToken);
                 });
 
             return Task.WhenAll(tasks);

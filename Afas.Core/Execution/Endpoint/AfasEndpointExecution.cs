@@ -2,7 +2,9 @@
 using Afas.Core.Http.DefinitionProvider;
 using Afas.Core.Http.Endpoint;
 using Afas.Core.Readers;
+using System;
 using System.Data;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -25,25 +27,30 @@ namespace Afas.Core.Execution.Endpoint
             this.endpointClientFactory = endpointClientFactory;
         }
 
-        public async Task ExecuteAsync(string endpoint, string targetTable, CancellationToken cancellationToken)
+        public async Task ExecuteAsync(AfasEndpointConfiguration endpoint, CancellationToken cancellationToken)
         {
-            string connector = endpoint.Split(new[] { '?' }, 1)[0];
+            if (endpoint is null)
+            {
+                throw new ArgumentNullException(nameof(endpoint));
+            }
 
-            var definition = await endpointDefinitionProvider.GetDefinitionAsync(connector, cancellationToken);
+            var definition = await endpointDefinitionProvider.GetDefinitionAsync(endpoint.Connector, cancellationToken);
 
-            databaseOperations.DropTable(targetTable);
-            databaseOperations.CreateStagingTable(targetTable, definition.Fields);
+            databaseOperations.DropTable(endpoint.TargetTable);
+            databaseOperations.CreateStagingTable(endpoint.TargetTable, definition.Fields);
 
             IEndpointClient endpointClient = endpointClientFactory.CreateClient(definition);
 
             IAfasResultReaderFactory afasResultReaderFactory = new AfasResultReaderFactory(definition);
 
+            string endpointWithFilter = CompileEndpoint(endpoint);
+
             int rowCount;
             int recordsFetched = 0;
-            int take = 10_000; // TODO: Read from setting
+            int take = endpoint.PageSize;
             do
             {
-                string paginatedEndpoint = PaginateEndpoint(endpoint, recordsFetched, take);
+                string paginatedEndpoint = PaginateEndpoint(endpointWithFilter, recordsFetched, take);
 
                 var rows = await endpointClient.FetchDataAsync(paginatedEndpoint, cancellationToken);
 
@@ -53,9 +60,23 @@ namespace Afas.Core.Execution.Endpoint
 
                 using (IDataReader reader = afasResultReaderFactory.CreateReader(rows))
                 {
-                    databaseOperations.BulkInsert(targetTable, reader);
+                    databaseOperations.BulkInsert(endpoint.TargetTable, reader);
                 }
             } while (rowCount >= take);
+        }
+
+        private string CompileEndpoint(AfasEndpointConfiguration endpoint)
+        {
+            if (!endpoint.Filters.Any())
+            {
+                return endpoint.Connector;
+            }
+
+            var fields = endpoint.Filters.Select(f => f.FieldId);
+            var operators = endpoint.Filters.Select(f => f.Operator);
+            var values = endpoint.Filters.Select(f => f.Value);
+
+            return $"{endpoint.Connector}?filterfieldids={string.Join(",", fields)}&filtervalues={string.Join(",", values)}&operatortypes={string.Join(",", operators)}";
         }
 
         private static string PaginateEndpoint(string source, int skip, int take)
