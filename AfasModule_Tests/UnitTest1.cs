@@ -15,8 +15,9 @@ namespace AfasModule_Tests
         {
             BvConnection bvConnection = new MockConnection(@"Data Source=BVDB01\SQL2008R2DEV;Initial Catalog=afas_debug;Integrated Security=True;Pooling=False;Application Name=BvpsTest");
             bvConnection = new LockingBvConnection(bvConnection);
-            IDatabaseOperations databaseOperations = new DatabaseOperations(bvConnection);
-            AfasModuleExecution moduleExecution = new AfasModuleExecution(databaseOperations, new FakeLogger());
+            FakeLogger logger = new FakeLogger();
+            IDatabaseOperations databaseOperations = new DatabaseOperations(bvConnection, logger);
+            AfasModuleExecution moduleExecution = new AfasModuleExecution(databaseOperations, logger);
             return moduleExecution.ExecuteAsync("10", default);
         }
     }

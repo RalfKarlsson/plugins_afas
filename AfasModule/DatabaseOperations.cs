@@ -12,10 +12,12 @@ namespace AfasModule
     public sealed class DatabaseOperations : IDatabaseOperations
     {
         private readonly BvConnection connection;
+        private readonly ILogger logger;
 
-        public DatabaseOperations(BvConnection connection)
+        public DatabaseOperations(BvConnection connection, ILogger logger)
         {
             this.connection = connection;
+            this.logger = logger;
         }
 
         public void BulkInsert(string targetTable, IDataReader reader)
@@ -35,6 +37,7 @@ CREATE TABLE {targetTable}
     {columnStatement}
 )";
 
+            logger.Write("Creating table: \n" + createStatement);
             connection.Query(createStatement);
         }
 

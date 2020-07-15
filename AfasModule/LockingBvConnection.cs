@@ -6,7 +6,6 @@ namespace AfasModule
 {
     public sealed class LockingBvConnection : BvConnection
     {
-        private readonly object synchronizationRoot = new object();
         private readonly BvConnection bvConnection;
 
         public LockingBvConnection(BvConnection bvConnection)
@@ -16,7 +15,7 @@ namespace AfasModule
 
         public void BulkInsert(string targetTable, DataTable sourceTable, BvConnectionColumnMap columnMapping = null)
         {
-            lock (synchronizationRoot)
+            lock (bvConnection)
             {
                 bvConnection.BulkInsert(targetTable, sourceTable, columnMapping);
             }
@@ -24,7 +23,7 @@ namespace AfasModule
 
         public void BulkInsert(string targetTable, IDataReader dataReader, BvConnectionColumnMap columnMapping = null)
         {
-            lock (synchronizationRoot)
+            lock (bvConnection)
             {
                 bvConnection.BulkInsert(targetTable, dataReader, columnMapping);
             }
@@ -32,7 +31,7 @@ namespace AfasModule
 
         public DataSet Query(string sql)
         {
-            lock (synchronizationRoot)
+            lock (bvConnection)
             {
                 return bvConnection.Query(sql);
             }
@@ -40,7 +39,7 @@ namespace AfasModule
 
         public DataSet Query(SqlCommand cmd)
         {
-            lock (synchronizationRoot)
+            lock (bvConnection)
             {
                 return bvConnection.Query(cmd);
             }
