@@ -11,7 +11,6 @@ namespace AfasModule
 
         public override Task ExecuteAsync(IDictionary<string, string> parameters)
         {
-            System.Net.Http.HttpClient httpClient = new System.Net.Http.HttpClient();
             PluginInterface.BvConnection bvConnection = new LockingBvConnection(Context.GetBvConnection);
             Afas.Core.Database.IDatabaseOperations databaseOperations = new DatabaseOperations(bvConnection);
             Afas.Core.Execution.AfasModuleExecution moduleExecution = new Afas.Core.Execution.AfasModuleExecution(databaseOperations);
