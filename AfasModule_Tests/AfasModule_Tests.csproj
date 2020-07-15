@@ -68,13 +68,13 @@
       <Project>{8E047DF0-758F-4ED7-B9F1-4AD353F4547A}</Project>
       <Name>Integration.Core</Name>
     </ProjectReference>
+    <ProjectReference Include="..\Afas.Core\Afas.Core.csproj">
+      <Project>{0bb37da1-aec5-49bd-814b-391e2e158be3}</Project>
+      <Name>Afas.Core</Name>
+    </ProjectReference>
     <ProjectReference Include="..\AfasModule\AfasModule.csproj">
       <Project>{F1035B3E-B02E-4130-9380-69F1798C19F4}</Project>
       <Name>AfasModule</Name>
-    </ProjectReference>
-    <ProjectReference Include="..\Afas\Afas.csproj">
-      <Project>{619ADE23-D681-48A9-8E2E-1B918FFD2752}</Project>
-      <Name>Afas</Name>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VSToolsPath)\TeamTest\Microsoft.TestTools.targets" Condition="Exists('$(VSToolsPath)\TeamTest\Microsoft.TestTools.targets')" />

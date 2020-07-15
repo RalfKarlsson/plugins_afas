@@ -1,5 +1,6 @@
-﻿using Afas;
-using Afas.Client;
+﻿using Afas.Core;
+using Afas.Core.Database;
+using Afas.Core.Definitions;
 using PluginInterface;
 using System.Collections.Generic;
 using System.Data;
@@ -17,16 +18,9 @@ namespace AfasModule
             this.connection = connection;
         }
 
-        public void BulkInsert(string targetTable, IDataReader reader, IEnumerable<FieldMetaInfo> fields)
+        public void BulkInsert(string targetTable, IDataReader reader)
         {
-            BvConnectionColumnMap mapping = new BvConnectionColumnMap();
-
-            foreach (var field in fields)
-            {
-                mapping.AddSame(field.FieldId);
-            }
-
-            connection.BulkInsert(targetTable, reader, mapping);
+            connection.BulkInsert(targetTable, reader);
         }
 
         public void CreateStagingTable(string targetTable, IEnumerable<FieldMetaInfo> fields)
@@ -36,7 +30,7 @@ namespace AfasModule
             string columnStatement = string.Join(",\n\t", columns);
 
             string createStatement = $@"
-CREATE TABLE [custstg].[{targetTable}]
+CREATE TABLE {targetTable}
 (
     {columnStatement}
 )";
@@ -44,7 +38,7 @@ CREATE TABLE [custstg].[{targetTable}]
             connection.Query(createStatement);
         }
 
-        public void DropTable(string targetTable) => connection.Query($"DROP TABLE [custstg].[{targetTable}]");
+        public void DropTable(string targetTable) => connection.Query($"DROP TABLE {targetTable}");
 
         public AfasConfiguration FetchConfiguration(string clientId)
         {
@@ -64,7 +58,7 @@ CREATE TABLE [custstg].[{targetTable}]
                     .Select(row => new AfasEndpointConfiguration
                     {
                         Endpoint = (string)row["endpoint"],
-                        TargetTable = (string)row["target_table"],
+                        TargetTable = $"[custstg].[{(string)row["target_table"]}]",
                     });
 
                 return configuration;

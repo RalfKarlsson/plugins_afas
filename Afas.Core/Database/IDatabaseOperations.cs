@@ -1,8 +1,8 @@
-﻿using Afas.Client;
+﻿using Afas.Core.Definitions;
 using System.Collections.Generic;
 using System.Data;
 
-namespace Afas
+namespace Afas.Core.Database
 {
     public interface IDatabaseOperations
     {

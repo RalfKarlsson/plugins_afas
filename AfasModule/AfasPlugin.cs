@@ -13,8 +13,8 @@ namespace AfasModule
         {
             System.Net.Http.HttpClient httpClient = new System.Net.Http.HttpClient();
             PluginInterface.BvConnection bvConnection = new LockingBvConnection(Context.GetBvConnection);
-            Afas.IDatabaseOperations databaseOperations = new DatabaseOperations(bvConnection);
-            Afas.AfasModuleExecution moduleExecution = new Afas.AfasModuleExecution(databaseOperations, httpClient);
+            Afas.Core.Database.IDatabaseOperations databaseOperations = new DatabaseOperations(bvConnection);
+            Afas.Core.Execution.AfasModuleExecution moduleExecution = new Afas.Core.Execution.AfasModuleExecution(databaseOperations);
             return moduleExecution.ExecuteAsync(Context.ClientId, default);
         }
     }

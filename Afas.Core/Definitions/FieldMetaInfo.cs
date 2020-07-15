@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace Afas
+namespace Afas.Core.Definitions
 {
     public class FieldMetaInfo
     {

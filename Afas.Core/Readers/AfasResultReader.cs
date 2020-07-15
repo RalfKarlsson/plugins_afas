@@ -3,27 +3,42 @@ using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 
-namespace Afas
+namespace Afas.Core.Readers
 {
-    public sealed class DictionaryDataReader : IDataReader
+    public sealed class AfasResultReader : IDataReader
     {
-        private readonly IEnumerator<IDictionary<string, object>> iterator;
-        private IDictionary<string, object> current;
-        private IDictionary<int, string> indexToNameMapping;
-        private IDictionary<string, int> nameToIndexMapping;
+        private object[] current;
 
-        public DictionaryDataReader(IEnumerable<IDictionary<string, object>> dictionaries)
+        private readonly IEnumerator<object[]> iterator;
+        private readonly IDictionary<int, string> indexToNameMapping;
+        private readonly IDictionary<string, int> nameToIndexMapping;
+
+        public AfasResultReader(IEnumerable<object[]> rows, IDictionary<int, string> indexToNameMapping, IDictionary<string, int> nameToIndexMapping)
         {
-            if (dictionaries == null)
+            if (rows == null)
             {
-                throw new ArgumentNullException(nameof(dictionaries));
+                throw new ArgumentNullException(nameof(rows));
             }
 
-            iterator = dictionaries.GetEnumerator();
+            if (nameToIndexMapping == null)
+            {
+                throw new ArgumentNullException(nameof(nameToIndexMapping));
+            }
+
+            if (indexToNameMapping == null)
+            {
+                throw new ArgumentNullException(nameof(indexToNameMapping));
+            }
+
+            this.indexToNameMapping = indexToNameMapping;
+
+            this.nameToIndexMapping = nameToIndexMapping;
+
+            iterator = rows.GetEnumerator();
         }
 
-        public object this[string name] => current[name];
-        public object this[int i] => current[indexToNameMapping[i]];
+        public object this[string name] => current[nameToIndexMapping[name]];
+        public object this[int i] => current[i];
 
         public int Depth => 1;
         public int FieldCount => indexToNameMapping.Count;
@@ -33,7 +48,7 @@ namespace Afas
 
         public void Close()
         {
-            if (IsClosed == false)
+            if (!IsClosed)
             {
                 current = null;
                 iterator.Dispose();
@@ -48,17 +63,17 @@ namespace Afas
 
         public bool GetBoolean(int i)
         {
-            return (bool)current[indexToNameMapping[i]];
+            return (bool)current[i];
         }
 
         public byte GetByte(int i)
         {
-            return (byte)current[indexToNameMapping[i]];
+            return (byte)current[i];
         }
 
         public long GetBytes(int i, long fieldOffset, byte[] buffer, int bufferoffset, int length)
         {
-            var data = current[indexToNameMapping[i]] as IEnumerable<byte>;
+            var data = current[i] as IEnumerable<byte>;
             long count = 0;
             foreach (var x in data.Skip((int)fieldOffset).Take(length).Select((b, idx) => new { b, idx }))
             {
@@ -70,12 +85,12 @@ namespace Afas
 
         public char GetChar(int i)
         {
-            return (char)current[indexToNameMapping[i]];
+            return (char)current[i];
         }
 
         public long GetChars(int i, long fieldoffset, char[] buffer, int bufferoffset, int length)
         {
-            var data = current[indexToNameMapping[i]] as IEnumerable<char>;
+            var data = current[i] as IEnumerable<char>;
             long count = 0;
             foreach (var x in data.Skip((int)fieldoffset).Take(length).Select((c, idx) => new { c, idx }))
             {
@@ -89,23 +104,23 @@ namespace Afas
 
         public string GetDataTypeName(int i) => GetFieldType(i).Name;
 
-        public DateTime GetDateTime(int i) => (DateTime)current[indexToNameMapping[i]];
+        public DateTime GetDateTime(int i) => (DateTime)current[i];
 
-        public decimal GetDecimal(int i) => (decimal)current[indexToNameMapping[i]];
+        public decimal GetDecimal(int i) => (decimal)current[i];
 
-        public double GetDouble(int i) => (double)current[indexToNameMapping[i]];
+        public double GetDouble(int i) => (double)current[i];
 
-        public Type GetFieldType(int i) => current[indexToNameMapping[i]].GetType();
+        public Type GetFieldType(int i) => current[i].GetType();
 
-        public float GetFloat(int i) => (float)current[indexToNameMapping[i]];
+        public float GetFloat(int i) => (float)current[i];
 
-        public Guid GetGuid(int i) => (Guid)current[indexToNameMapping[i]];
+        public Guid GetGuid(int i) => (Guid)current[i];
 
-        public short GetInt16(int i) => (short)current[indexToNameMapping[i]];
+        public short GetInt16(int i) => (short)current[i];
 
-        public int GetInt32(int i) => (int)current[indexToNameMapping[i]];
+        public int GetInt32(int i) => (int)current[i];
 
-        public long GetInt64(int i) => (long)current[indexToNameMapping[i]];
+        public long GetInt64(int i) => (long)current[i];
 
         public string GetName(int i) => indexToNameMapping[i];
 
@@ -113,7 +128,7 @@ namespace Afas
 
         public DataTable GetSchemaTable() => throw new NotImplementedException();
 
-        public string GetString(int i) => (string)current[indexToNameMapping[i]];
+        public string GetString(int i) => (string)current[i];
 
         public object GetValue(int i) => this[i];
 
@@ -130,8 +145,8 @@ namespace Afas
 
         public bool IsDBNull(int i)
         {
-            return current[indexToNameMapping[i]] == null
-                || current[indexToNameMapping[i]] is DBNull;
+            return current[i] == null
+                || current[i] is DBNull;
         }
 
         public bool NextResult() => false;
@@ -139,17 +154,7 @@ namespace Afas
         public bool Read()
         {
             var hasNext = iterator.MoveNext();
-
-            if (hasNext)
-            {
-                current = iterator.Current;
-                if (indexToNameMapping == null || nameToIndexMapping == null)
-                {
-                    indexToNameMapping = current.Keys.Select((x, i) => new { x, i }).ToDictionary(x => x.i, x => x.x);
-                    nameToIndexMapping = indexToNameMapping.ToDictionary(kv => kv.Value, kv => kv.Key);
-                }
-            }
-
+            current = iterator.Current;
             return hasNext;
         }
     }

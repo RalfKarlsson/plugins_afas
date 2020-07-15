@@ -1,9 +1,11 @@
 ﻿using Afas;
+using Afas.AfasClient;
 using Afas.Client;
 using NSubstitute;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
+using System.Net.Http;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -11,15 +13,17 @@ namespace Afas_Tests
 {
     public sealed class AfasEndpointExecutionTests
     {
-        private readonly IAfasClient afasClient;
+        private readonly HttpClient httpClient;
         private readonly IDatabaseOperations databaseOperations;
 
         private readonly AfasEndpointExecution systemUnderTest;
+        private readonly IAfasEndpointDefinitionProvider endpointDefinitionProvider;
 
         public AfasEndpointExecutionTests()
         {
             databaseOperations = Substitute.For<IDatabaseOperations>();
-            afasClient = Substitute.For<IAfasClient>();
+            endpointDefinitionProvider = Substitute.For<IAfasEndpointDefinitionProvider>();
+            httpClient = Substitute.For<HttpClient>();
 
             EndpointMetaInfo mockDefinition = new EndpointMetaInfo
             {
@@ -41,10 +45,10 @@ namespace Afas_Tests
                 }
             };
 
-            afasClient.GetDefinitionAsync(Arg.Is("CostCentres"), default)
+            endpointDefinitionProvider.GetDefinitionAsync(Arg.Is("CostCentres"), default)
                 .Returns(Task.FromResult(mockDefinition));
 
-            systemUnderTest = new AfasEndpointExecution(afasClient, databaseOperations);
+            systemUnderTest = new AfasEndpointExecution(httpClient, databaseOperations, endpointDefinitionProvider);
         }
 
         [Fact]
@@ -54,7 +58,7 @@ namespace Afas_Tests
 
             databaseOperations
                 .Received(1)
-                .BulkInsert(Arg.Is("cost_centres"), Arg.Any<IDataReader>(), Arg.Any<IEnumerable<FieldMetaInfo>>());
+                .BulkInsert(Arg.Is("cost_centres"), Arg.Any<IDataReader>());
         }
 
         [Fact]
@@ -62,9 +66,9 @@ namespace Afas_Tests
         {
             await systemUnderTest.ExecuteAsync("CostCentres", "cost_centres", default);
 
-            afasClient
+            httpClient
                 .Received(1)
-                .FetchDataAsync(Arg.Is("CostCentres?skip=0&take=100"), default);
+                .GetAsync(Arg.Is("CostCentres?skip=0&take=100"), Arg.Is(HttpCompletionOption.ResponseHeadersRead));
         }
 
         [Fact]
@@ -75,16 +79,16 @@ namespace Afas_Tests
             IEnumerable<Dictionary<string, object>> mockResult = Enumerable.Range(0, 100)
                 .Select(_ => dictionary);
 
-            afasClient.FetchDataAsync(Arg.Is("CostCentres?skip=0&take=100"), default)
+            httpClient.FetchDataAsync(Arg.Is("CostCentres?skip=0&take=100"), default)
                 .Returns(Task.FromResult(mockResult));
 
             await systemUnderTest.ExecuteAsync("CostCentres", "cost_centres", default);
 
-            afasClient
+            httpClient
                 .Received(1)
                 .FetchDataAsync(Arg.Is("CostCentres?skip=0&take=100"), default);
 
-            afasClient
+            httpClient
                 .Received(1)
                 .FetchDataAsync(Arg.Is("CostCentres?skip=100&take=100"), default);
         }
@@ -97,19 +101,19 @@ namespace Afas_Tests
             IEnumerable<Dictionary<string, object>> mockResult = Enumerable.Range(0, 80)
                 .Select(_ => dictionary);
 
-            afasClient.FetchDataAsync(Arg.Is("CostCentres?skip=0&take=100"), default)
+            httpClient.FetchDataAsync(Arg.Is("CostCentres?skip=0&take=100"), default)
                 .Returns(Task.FromResult(mockResult));
 
             await systemUnderTest.ExecuteAsync("CostCentres", "cost_centres", default);
 
-            afasClient.ReceivedWithAnyArgs(1)
+            httpClient.ReceivedWithAnyArgs(1)
                 .FetchDataAsync(default, default);
 
-            afasClient
+            httpClient
                 .Received(1)
                 .FetchDataAsync(Arg.Is("CostCentres?skip=0&take=100"), default);
 
-            afasClient
+            httpClient
                 .DidNotReceive()
                 .FetchDataAsync(Arg.Is("CostCentres?skip=100&take=100"), default);
         }

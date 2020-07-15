@@ -1,4 +1,4 @@
-﻿namespace Afas
+﻿namespace Afas.Core.Definitions
 {
     public enum AfasDataType
     {

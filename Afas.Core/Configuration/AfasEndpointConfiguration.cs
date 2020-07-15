@@ -1,4 +1,4 @@
-﻿namespace Afas.Client
+﻿namespace Afas.Core
 {
     public class AfasEndpointConfiguration
     {
