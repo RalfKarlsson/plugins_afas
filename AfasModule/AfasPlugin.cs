@@ -1,5 +1,4 @@
 ﻿using Integration.Core;
-using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -13,7 +12,7 @@ namespace AfasModule
         {
             PluginInterface.BvConnection bvConnection = new LockingBvConnection(Context.GetBvConnection);
             Afas.Core.Database.IDatabaseOperations databaseOperations = new DatabaseOperations(bvConnection);
-            Afas.Core.Execution.AfasModuleExecution moduleExecution = new Afas.Core.Execution.AfasModuleExecution(databaseOperations);
+            Afas.Core.Execution.AfasModuleExecution moduleExecution = new Afas.Core.Execution.AfasModuleExecution(databaseOperations, new Logger(Logger));
             return moduleExecution.ExecuteAsync(Context.ClientId, default);
         }
     }
