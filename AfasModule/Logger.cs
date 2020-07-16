@@ -1,20 +1,34 @@
-﻿namespace AfasModule
+﻿using PluginInterface;
+using System.Data.SqlClient;
+
+namespace AfasModule
 {
     /// <summary>
     /// Compatibility shim
     /// </summary>
     internal class Logger : Afas.Core.ILogger
     {
-        private readonly Integration.Logging.ILogger logger;
+        private const string insertStatement = @"
+INSERT INTO [cust].[afas_log]
+VALUES(@message, GETDATE(), @client_id)";
 
-        public Logger(Integration.Logging.ILogger logger)
+        protected BvConnection connection;
+        private readonly string clientId;
+
+        public Logger(BvConnection connection, string clientId)
         {
-            this.logger = logger;
+            this.connection = connection;
+            this.clientId = clientId;
         }
 
         public void Write(string message)
         {
-            logger.Write(message);
+            using (var command = new SqlCommand(insertStatement))
+            {
+                command.Parameters.AddWithValue("message", message);
+                command.Parameters.AddWithValue("client_id", clientId);
+                connection.Query(command);
+            }
         }
     }
 }
