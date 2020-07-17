@@ -17,6 +17,9 @@ namespace Afas.Core.Execution.Endpoint
         private readonly IEndpointClientFactory endpointClientFactory;
         private readonly ILogger logger;
 
+        private int recordsFetched;
+        private int take;
+
         public AfasEndpointExecution(
                 IDatabaseOperations databaseOperations,
                 IDefinitionProvider endpointDefinitionProvider,
@@ -36,6 +39,11 @@ namespace Afas.Core.Execution.Endpoint
             {
                 throw new ArgumentNullException(nameof(endpoint));
             }
+
+            take = endpoint.PageSize;
+
+            // Set it to negative the take value so the first iteration will end up on skip 0.
+            recordsFetched = -take;
 
             logger.Write($"Executing endpoint: {endpoint.Connector}");
 
@@ -64,26 +72,29 @@ namespace Afas.Core.Execution.Endpoint
             logger.Write($"[{endpoint.Connector}] Compiling filters (if any)");
             string endpointWithFilter = CompileEndpoint(endpoint);
 
-            int rowCount;
-            int recordsFetched = 0;
-            int take = endpoint.PageSize;
-            do
-            {
-                logger.Write($"[{endpoint.Connector}] Fetching data (take: {take}, skip: {recordsFetched})");
-                string paginatedEndpoint = PaginateEndpoint(endpointWithFilter, recordsFetched, take);
+            int concurrency = 5;
+            bool fetchMore = true;
+            var tasks = Enumerable.Range(0, concurrency)
+                .Select(async (workerId) =>
+               {
+                   while (fetchMore)
+                   {
+                       int skip = Interlocked.Add(ref recordsFetched, take);
 
-                var rows = await endpointClient.FetchDataAsync(paginatedEndpoint, cancellationToken);
+                       string paginatedEndpoint = PaginateEndpoint(endpointWithFilter, skip, take);
 
-                rowCount = rows.Count;
+                       var rows = await endpointClient.FetchDataAsync(paginatedEndpoint, cancellationToken);
 
-                recordsFetched += rowCount;
+                       fetchMore = fetchMore && rows.Count >= take;
 
-                using (IDataReader reader = afasResultReaderFactory.CreateReader(rows))
-                {
-                    logger.Write($"[{endpoint.Connector}] Bulk insert data");
-                    databaseOperations.BulkInsert(endpoint.TargetTable, reader);
-                }
-            } while (rowCount >= take);
+                       using (IDataReader reader = afasResultReaderFactory.CreateReader(rows))
+                       {
+                           databaseOperations.BulkInsert(endpoint.TargetTable, reader);
+                       }
+                   }
+               });
+
+            await Task.WhenAll(tasks);
 
             logger.Write($"[{endpoint.Connector}] Completed");
         }
