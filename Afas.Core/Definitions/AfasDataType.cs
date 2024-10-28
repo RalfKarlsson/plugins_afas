@@ -1,11 +1,10 @@
-﻿namespace Afas.Core.Definitions
+﻿namespace Afas.Core.Definitions;
+
+public enum AfasDataType
 {
-    public enum AfasDataType
-    {
-        String,
-        Decimal,
-        Boolean,
-        Date,
-        Int
-    }
+    String,
+    Decimal,
+    Boolean,
+    Date,
+    Int
 }

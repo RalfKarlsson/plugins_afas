@@ -1,17 +1,17 @@
-﻿using Afas.Core.Definitions;
+﻿using Afas.Core.Configuration;
+using Afas.Core.Definitions;
 using System.Collections.Generic;
 using System.Data;
 
-namespace Afas.Core.Database
+namespace Afas.Core.Database;
+
+public interface IDatabaseOperations
 {
-    public interface IDatabaseOperations
-    {
-        void DropTable(string targetTable);
+    void DropTable(string targetTable);
 
-        void CreateStagingTable(string targetTable, IEnumerable<FieldMetaInfo> fields);
+    void CreateStagingTable(string targetTable, IEnumerable<FieldMetaInfo> fields);
 
-        void BulkInsert(string targetTable, IDataReader reader);
+    void BulkInsert(string targetTable, IDataReader reader);
 
-        AfasConfiguration FetchConfiguration(string clientId);
-    }
+    AfasConfiguration FetchConfiguration(string clientId);
 }

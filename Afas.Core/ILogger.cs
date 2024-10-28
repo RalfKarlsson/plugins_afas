@@ -1,10 +1,9 @@
-﻿namespace Afas.Core
+﻿namespace Afas.Core;
+
+/// <summary>
+///     Copy of Integration.Logging.ILogger but without dependency on .NET Framework
+/// </summary>
+public interface ILogger
 {
-    /// <summary>
-    /// Copy of Integration.Logging.ILogger but without dependency on .NET Framework
-    /// </summary>
-    public interface ILogger
-    {
-        void Write(string message);
-    }
+    void Write(string message);
 }

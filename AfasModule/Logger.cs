@@ -1,34 +1,22 @@
-﻿using PluginInterface;
-using System.Data.SqlClient;
+﻿using Afas.Core;
+using Microsoft.Data.SqlClient;
+using PluginInterface;
 
-namespace AfasModule
+namespace AfasModule;
+
+/// <summary>
+///     Compatibility shim
+/// </summary>
+internal class Logger(BvConnection connection, string clientId) : ILogger
 {
-    /// <summary>
-    /// Compatibility shim
-    /// </summary>
-    internal class Logger : Afas.Core.ILogger
+    private const string InsertStatement = "INSERT INTO [cust].[afas_log] VALUES(@message, GETDATE(), @client_id)";
+
+    public void Write(string message)
     {
-        private const string insertStatement = @"
-INSERT INTO [cust].[afas_log]
-VALUES(@message, GETDATE(), @client_id)";
+        using SqlCommand command = new(InsertStatement);
+        command.Parameters.AddWithValue("message", message);
+        command.Parameters.AddWithValue("client_id", clientId);
 
-        protected BvConnection connection;
-        private readonly string clientId;
-
-        public Logger(BvConnection connection, string clientId)
-        {
-            this.connection = connection;
-            this.clientId = clientId;
-        }
-
-        public void Write(string message)
-        {
-            using (var command = new SqlCommand(insertStatement))
-            {
-                command.Parameters.AddWithValue("message", message);
-                command.Parameters.AddWithValue("client_id", clientId);
-                connection.Query(command);
-            }
-        }
+        connection.Query(command);
     }
 }

@@ -1,0 +1,52 @@
+trigger:
+  - dotnet8-upgrade
+
+pool:
+  vmImage: 'windows-latest'
+
+variables:
+  solution: 'Afas.sln'
+  buildPlatform: 'Any CPU'
+  buildConfiguration: 'Release'
+
+steps:
+  - task: UseDotNet@2
+    displayName: 'Install .NET 8 SDK'
+    inputs:
+      packageType: 'sdk'
+      version: '8.x'
+
+  - task: NuGetToolInstaller@1
+    displayName: 'Install NuGet'
+    inputs:
+      versionSpec: '6.x'
+
+  - task: DotNetCoreCLI@2
+    displayName: 'Restore NuGet Packages'
+    inputs:
+      command: 'restore'
+      projects: '$(solution)'
+      feedsToUse: 'config'
+      nugetConfigPath: 'nuget.config'
+
+  - task: DotNetCoreCLI@2
+    displayName: 'Build Plugin'
+    inputs:
+      command: 'build'
+      projects: '$(solution)'
+      arguments: '--no-restore -c $(buildConfiguration)'
+
+  - task: CopyFiles@2
+    displayName: 'Copy Module Files to Staging'
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/dotnet8-upgrade'))
+    inputs:
+      SourceFolder: '$(Build.SourcesDirectory)/AfasModule/bin/$(buildConfiguration)/net8.0'
+      Contents: '**/*.dll'
+      TargetFolder: '$(Build.ArtifactStagingDirectory)'
+
+  - task: PublishBuildArtifacts@1
+    displayName: 'Publish Artifacts'
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/dotnet8-upgrade'))
+    inputs:
+      PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+      artifactName: 'Afas'

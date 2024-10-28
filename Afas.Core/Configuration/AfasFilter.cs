@@ -1,9 +1,8 @@
-﻿namespace Afas.Core
+﻿namespace Afas.Core.Configuration;
+
+public class AfasFilter
 {
-    public class AfasFilter
-    {
-        public string FieldId { get; set; }
-        public int Operator { get; set; }
-        public string Value { get; set; }
-    }
+    public string FieldId { get; init; }
+    public int Operator { get; init; }
+    public string Value { get; init; }
 }

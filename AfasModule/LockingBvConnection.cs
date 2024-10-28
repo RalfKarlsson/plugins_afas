@@ -1,53 +1,45 @@
-﻿using PluginInterface;
+﻿using Microsoft.Data.SqlClient;
+using PluginInterface;
 using System.Data;
-using System.Data.SqlClient;
+using System.Data.Common;
 
-namespace AfasModule
+namespace AfasModule;
+
+public sealed class LockingBvConnection(BvConnection bvConnection) : BvConnection
 {
-    public sealed class LockingBvConnection : BvConnection
+    public void BulkInsert(string targetTable, DataTable sourceTable, BvConnectionColumnMap columnMapping = null)
     {
-        private readonly BvConnection bvConnection;
-
-        public LockingBvConnection(BvConnection bvConnection)
+        lock (bvConnection)
         {
-            this.bvConnection = bvConnection;
+            bvConnection.BulkInsert(targetTable, sourceTable, columnMapping);
         }
+    }
 
-        public void BulkInsert(string targetTable, DataTable sourceTable, BvConnectionColumnMap columnMapping = null)
+    public void BulkInsert(string targetTable, IDataReader dataReader, BvConnectionColumnMap columnMapping = null)
+    {
+        lock (bvConnection)
         {
-            lock (bvConnection)
-            {
-                bvConnection.BulkInsert(targetTable, sourceTable, columnMapping);
-            }
+            bvConnection.BulkInsert(targetTable, dataReader, columnMapping);
         }
+    }
 
-        public void BulkInsert(string targetTable, IDataReader dataReader, BvConnectionColumnMap columnMapping = null)
+    public DataSet Query(string sql)
+    {
+        lock (bvConnection)
         {
-            lock (bvConnection)
-            {
-                bvConnection.BulkInsert(targetTable, dataReader, columnMapping);
-            }
+            return bvConnection.Query(sql);
         }
+    }
 
-        public DataSet Query(string sql)
-        {
-            lock (bvConnection)
-            {
-                return bvConnection.Query(sql);
-            }
-        }
+    public DataSet Query(DbCommand cmd) => Query((SqlCommand)cmd);
 
-        public DataSet Query(SqlCommand cmd)
-        {
-            lock (bvConnection)
-            {
-                return bvConnection.Query(cmd);
-            }
-        }
+    public void Dispose() => bvConnection.Dispose();
 
-        public void Dispose()
+    private DataSet Query(SqlCommand cmd)
+    {
+        lock (bvConnection)
         {
-            bvConnection.Dispose();
+            return bvConnection.Query(cmd);
         }
     }
 }

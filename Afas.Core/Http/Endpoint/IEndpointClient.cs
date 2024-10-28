@@ -2,10 +2,9 @@
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Afas.Core.Http.Endpoint
+namespace Afas.Core.Http.Endpoint;
+
+public interface IEndpointClient
 {
-    public interface IEndpointClient
-    {
-        Task<IList<object[]>> FetchDataAsync(string endpoint, CancellationToken cancellationToken);
-    }
+    Task<IList<object[]>> FetchDataAsync(string endpoint, CancellationToken cancellationToken);
 }
