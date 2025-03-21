@@ -1,11 +1,10 @@
 ﻿using Afas.Core;
 
-namespace AfasModule_Tests
+namespace AfasModule.Tests;
+
+internal class FakeLogger : ILogger
 {
-    internal class FakeLogger : ILogger
+    public void Write(string message)
     {
-        public void Write(string message)
-        {
-        }
     }
 }

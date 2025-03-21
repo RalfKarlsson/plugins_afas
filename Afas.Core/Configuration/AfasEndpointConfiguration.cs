@@ -1,12 +1,11 @@
 ﻿using System.Collections.Generic;
 
-namespace Afas.Core
+namespace Afas.Core.Configuration;
+
+public class AfasEndpointConfiguration
 {
-    public class AfasEndpointConfiguration
-    {
-        public string TargetTable { get; set; }
-        public string Connector { get; set; }
-        public int PageSize { get; set; }
-        public List<AfasFilter> Filters { get; } = new List<AfasFilter>();
-    }
+    public string TargetTable { get; init; }
+    public string Connector { get; init; }
+    public int PageSize { get; init; }
+    public List<AfasFilter> Filters { get; } = [];
 }

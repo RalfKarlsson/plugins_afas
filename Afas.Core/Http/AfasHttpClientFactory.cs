@@ -1,36 +1,32 @@
-﻿using System;
+﻿using Afas.Core.Configuration;
+using System;
 using System.Net.Http;
+using System.Text;
 
-namespace Afas.Core
+namespace Afas.Core.Http;
+
+public sealed class AfasHttpClientFactory(AfasConfiguration configuration)
 {
-    public sealed class AfasHttpClientFactory
+    public HttpClient CreateClient()
     {
-        private readonly AfasConfiguration configuration;
+        string base64EncodedToken = Base64Encode(configuration.Token);
+        HttpClient httpClient = new();
+        httpClient.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", $"AfasToken {base64EncodedToken}");
 
-        public AfasHttpClientFactory(AfasConfiguration configuration)
+        if (!configuration.BaseUrl.EndsWith('/'))
         {
-            this.configuration = configuration;
+            configuration.BaseUrl += "/";
         }
 
-        public HttpClient CreateClient()
-        {
-            string base64encodedToken = Base64Encode(configuration.Token);
-            HttpClient httpClient = new HttpClient();
-            httpClient.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", $"AfasToken {base64encodedToken}");
+        httpClient.BaseAddress = new Uri(configuration.BaseUrl);
 
-            if (!configuration.BaseUrl.EndsWith("/"))
-            {
-                configuration.BaseUrl += "/";
-            }
+        return httpClient;
+    }
 
-            httpClient.BaseAddress = new Uri(configuration.BaseUrl);
-            return httpClient;
-        }
+    private static string Base64Encode(string plainText)
+    {
+        byte[] plainTextBytes = Encoding.UTF8.GetBytes(plainText);
 
-        private static string Base64Encode(string plainText)
-        {
-            var plainTextBytes = System.Text.Encoding.UTF8.GetBytes(plainText);
-            return Convert.ToBase64String(plainTextBytes);
-        }
+        return Convert.ToBase64String(plainTextBytes);
     }
 }

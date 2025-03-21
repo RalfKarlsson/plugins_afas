@@ -4,27 +4,20 @@ using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 
-namespace Afas.Core.Readers
+namespace Afas.Core.Readers;
+
+public class AfasResultReaderFactory
 {
-    public class AfasResultReaderFactory : IAfasResultReaderFactory
+    private readonly IDictionary<string, int> _nameToIndexMapping;
+    private readonly IDictionary<int, string> _indexToNameMapping;
+
+    public AfasResultReaderFactory(EndpointMetaInfo endpointMetaInfo)
     {
-        private readonly IDictionary<string, int> nameToIndexMapping;
-        private readonly IDictionary<int, string> indexToNameMapping;
+        ArgumentNullException.ThrowIfNull(endpointMetaInfo);
 
-        public AfasResultReaderFactory(EndpointMetaInfo endpointMetaInfo)
-        {
-            if (endpointMetaInfo == null)
-            {
-                throw new ArgumentNullException(nameof(endpointMetaInfo));
-            }
-
-            nameToIndexMapping = endpointMetaInfo.Fields.ToDictionary(field => field.Id, field => endpointMetaInfo.Fields.IndexOf(field));
-            indexToNameMapping = endpointMetaInfo.Fields.ToDictionary(field => endpointMetaInfo.Fields.IndexOf(field), field => field.Id);
-        }
-
-        public IDataReader CreateReader(IEnumerable<object[]> rows)
-        {
-            return new AfasResultReader(rows, indexToNameMapping, nameToIndexMapping);
-        }
+        _nameToIndexMapping = endpointMetaInfo.Fields.ToDictionary(field => field.Id, endpointMetaInfo.Fields.IndexOf);
+        _indexToNameMapping = endpointMetaInfo.Fields.ToDictionary(endpointMetaInfo.Fields.IndexOf, field => field.Id);
     }
+
+    public IDataReader CreateReader(IEnumerable<object[]> rows) => new AfasResultReader(rows, _indexToNameMapping, _nameToIndexMapping);
 }

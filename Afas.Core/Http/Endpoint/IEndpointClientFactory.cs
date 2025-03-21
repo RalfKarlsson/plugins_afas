@@ -1,9 +1,8 @@
 ﻿using Afas.Core.Definitions;
 
-namespace Afas.Core.Http.Endpoint
+namespace Afas.Core.Http.Endpoint;
+
+public interface IEndpointClientFactory
 {
-    public interface IEndpointClientFactory
-    {
-        IEndpointClient CreateClient(EndpointMetaInfo endpointMetaInfo);
-    }
+    IEndpointClient CreateClient(EndpointMetaInfo endpointMetaInfo);
 }

@@ -1,26 +1,21 @@
 <Project>
-  <PropertyGroup>
-    <Version>1.0.0</Version>
-    <Deterministic>true</Deterministic>
 
-    <Copyright>Copyright © BizView Development AB</Copyright>
-    <Company>BizView Development AB</Company>
-    <Authors>BizView Development AB</Authors>
-    <Product>Bizview Processing Service Plugin - Afas</Product>
-  </PropertyGroup>
-  
-  <PropertyGroup>
-    <NoWarn>CA2007</NoWarn>
-  </PropertyGroup>
+    <PropertyGroup>
+        <AssemblyVersion>2.0.0</AssemblyVersion>
+        <FileVersion>2.0.0</FileVersion>
+        <Deterministic>true</Deterministic>
+        <Copyright>insightsoftware @2024</Copyright>
+        <Company>BizView Development AB</Company>
+        <Authors>BizView Development AB</Authors>
+        <Product>Bizview Processing Service Plugin - Afas</Product>
+        <Description>Afas Plugin for Bizview Processing Service</Description>
+    </PropertyGroup>
 
-  <PropertyGroup Condition="$(MSBuildProjectFile.EndsWith('Tests.csproj'))">
-    <NoWarn>CS4014;IDE0058;CA1707;CA2007</NoWarn>
-  </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="8.0.0">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.FxCopAnalyzers" Version="2.9.8">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-  </ItemGroup>
 </Project>

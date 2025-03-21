@@ -4,23 +4,16 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Afas.Core.Http.DefinitionProvider
+namespace Afas.Core.Http.DefinitionProvider;
+
+public sealed class AfasEndpointDefinitionProvider(HttpClient httpClient) : IDefinitionProvider
 {
-    public sealed class AfasEndpointDefinitionProvider : IDefinitionProvider
+    public async Task<EndpointMetaInfo> GetDefinitionAsync(string endpoint, CancellationToken cancellationToken)
     {
-        private readonly HttpClient httpClient;
+        HttpResponseMessage response = await httpClient.GetAsync($"metainfo/get/{endpoint}", cancellationToken);
+        response.EnsureSuccessStatusCode();
+        string responseString = await response.Content.ReadAsStringAsync(cancellationToken);
 
-        public AfasEndpointDefinitionProvider(HttpClient httpClient)
-        {
-            this.httpClient = httpClient;
-        }
-
-        public async Task<EndpointMetaInfo> GetDefinitionAsync(string endpoint, CancellationToken cancellationToken)
-        {
-            HttpResponseMessage response = await httpClient.GetAsync($"metainfo/get/{endpoint}", cancellationToken);
-            response.EnsureSuccessStatusCode();
-            string responseString = await response.Content.ReadAsStringAsync();
-            return JsonConvert.DeserializeObject<EndpointMetaInfo>(responseString);
-        }
+        return JsonConvert.DeserializeObject<EndpointMetaInfo>(responseString);
     }
 }

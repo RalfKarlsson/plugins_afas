@@ -1,122 +1,107 @@
-﻿using Afas.Core.Database;
+﻿using Afas.Core.Configuration;
+using Afas.Core.Database;
+using Afas.Core.Definitions;
 using Afas.Core.Http.DefinitionProvider;
 using Afas.Core.Http.Endpoint;
 using Afas.Core.Readers;
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Afas.Core.Execution.Endpoint
+namespace Afas.Core.Execution.Endpoint;
+
+public sealed class AfasEndpointExecution(
+    IDatabaseOperations databaseOperations,
+    IDefinitionProvider endpointDefinitionProvider,
+    IEndpointClientFactory endpointClientFactory,
+    ILogger logger
+)
 {
-    public sealed class AfasEndpointExecution
+    private int _recordsFetched;
+    private int _take;
+
+    public async Task ExecuteAsync(AfasEndpointConfiguration endpoint, CancellationToken cancellationToken)
     {
-        private readonly IDatabaseOperations databaseOperations;
-        private readonly IDefinitionProvider endpointDefinitionProvider;
-        private readonly IEndpointClientFactory endpointClientFactory;
-        private readonly ILogger logger;
+        ArgumentNullException.ThrowIfNull(endpoint);
 
-        private int recordsFetched;
-        private int take;
+        _take = endpoint.PageSize;
 
-        public AfasEndpointExecution(
-                IDatabaseOperations databaseOperations,
-                IDefinitionProvider endpointDefinitionProvider,
-                IEndpointClientFactory endpointClientFactory,
-                ILogger logger
-            )
+        // Set it to negative the take value so the first iteration will end up on skip 0.
+        _recordsFetched = -_take;
+
+        logger.Write($"Executing endpoint: {endpoint.Connector}");
+
+        logger.Write($"[{endpoint.Connector}] Fetching definition");
+        EndpointMetaInfo definition = await endpointDefinitionProvider.GetDefinitionAsync(endpoint.Connector, cancellationToken);
+
+        logger.Write($"[{endpoint.Connector}] Dropping target table {endpoint.TargetTable}");
+        try
         {
-            this.databaseOperations = databaseOperations;
-            this.endpointDefinitionProvider = endpointDefinitionProvider;
-            this.endpointClientFactory = endpointClientFactory;
-            this.logger = logger;
+            databaseOperations.DropTable(endpoint.TargetTable);
+        }
+        catch
+        {
+            // Not critical, ignore if exceptions occur.
         }
 
-        public async Task ExecuteAsync(AfasEndpointConfiguration endpoint, CancellationToken cancellationToken)
+        logger.Write($"[{endpoint.Connector}] Creating target table {endpoint.TargetTable}");
+        databaseOperations.CreateStagingTable(endpoint.TargetTable, definition.Fields);
+
+        logger.Write($"[{endpoint.Connector}] Creating endpoint-specific client");
+        IEndpointClient endpointClient = endpointClientFactory.CreateClient(definition);
+
+        logger.Write($"[{endpoint.Connector}] Creating endpoint-specific reader");
+        AfasResultReaderFactory afasResultReaderFactory = new(definition);
+
+        logger.Write($"[{endpoint.Connector}] Compiling filters (if any)");
+        string endpointWithFilter = CompileEndpoint(endpoint);
+
+        const int concurrency = 5;
+        bool fetchMore = true;
+        IEnumerable<Task> tasks = Enumerable.Range(0, concurrency).Select(async _ =>
         {
-            if (endpoint is null)
+            while (fetchMore)
             {
-                throw new ArgumentNullException(nameof(endpoint));
+                int skip = Interlocked.Add(ref _recordsFetched, _take);
+
+                string paginatedEndpoint = PaginateEndpoint(endpointWithFilter, skip, _take);
+
+                IList<object[]> rows = await endpointClient.FetchDataAsync(paginatedEndpoint, cancellationToken);
+
+                fetchMore = fetchMore && rows.Count >= _take;
+
+                using IDataReader reader = afasResultReaderFactory.CreateReader(rows);
+
+                databaseOperations.BulkInsert(endpoint.TargetTable, reader);
             }
+        });
 
-            take = endpoint.PageSize;
+        await Task.WhenAll(tasks);
 
-            // Set it to negative the take value so the first iteration will end up on skip 0.
-            recordsFetched = -take;
+        logger.Write($"[{endpoint.Connector}] Completed");
+    }
 
-            logger.Write($"Executing endpoint: {endpoint.Connector}");
-
-            logger.Write($"[{endpoint.Connector}] Fetching definition");
-            var definition = await endpointDefinitionProvider.GetDefinitionAsync(endpoint.Connector, cancellationToken);
-
-            logger.Write($"[{endpoint.Connector}] Dropping target table {endpoint.TargetTable}");
-            try
-            {
-                databaseOperations.DropTable(endpoint.TargetTable);
-            }
-            catch
-            {
-                // Not critical, ignore if exceptions occur.
-            }
-
-            logger.Write($"[{endpoint.Connector}] Creating target table {endpoint.TargetTable}");
-            databaseOperations.CreateStagingTable(endpoint.TargetTable, definition.Fields);
-
-            logger.Write($"[{endpoint.Connector}] Creating endpoint-specific client");
-            IEndpointClient endpointClient = endpointClientFactory.CreateClient(definition);
-
-            logger.Write($"[{endpoint.Connector}] Creating endpoint-specific reader");
-            IAfasResultReaderFactory afasResultReaderFactory = new AfasResultReaderFactory(definition);
-
-            logger.Write($"[{endpoint.Connector}] Compiling filters (if any)");
-            string endpointWithFilter = CompileEndpoint(endpoint);
-
-            int concurrency = 5;
-            bool fetchMore = true;
-            var tasks = Enumerable.Range(0, concurrency)
-                .Select(async (workerId) =>
-               {
-                   while (fetchMore)
-                   {
-                       int skip = Interlocked.Add(ref recordsFetched, take);
-
-                       string paginatedEndpoint = PaginateEndpoint(endpointWithFilter, skip, take);
-
-                       var rows = await endpointClient.FetchDataAsync(paginatedEndpoint, cancellationToken);
-
-                       fetchMore = fetchMore && rows.Count >= take;
-
-                       using (IDataReader reader = afasResultReaderFactory.CreateReader(rows))
-                       {
-                           databaseOperations.BulkInsert(endpoint.TargetTable, reader);
-                       }
-                   }
-               });
-
-            await Task.WhenAll(tasks);
-
-            logger.Write($"[{endpoint.Connector}] Completed");
+    private static string CompileEndpoint(AfasEndpointConfiguration endpoint)
+    {
+        if (endpoint.Filters.Count == 0)
+        {
+            return endpoint.Connector;
         }
 
-        private static string CompileEndpoint(AfasEndpointConfiguration endpoint)
-        {
-            if (!endpoint.Filters.Any())
-            {
-                return endpoint.Connector;
-            }
+        IEnumerable<string> fields = endpoint.Filters.Select(f => f.FieldId);
+        IEnumerable<int> operators = endpoint.Filters.Select(f => f.Operator);
+        IEnumerable<string> values = endpoint.Filters.Select(f => f.Value);
 
-            var fields = endpoint.Filters.Select(f => f.FieldId);
-            var operators = endpoint.Filters.Select(f => f.Operator);
-            var values = endpoint.Filters.Select(f => f.Value);
+        return $"{endpoint.Connector}?filterfieldids={string.Join(",", fields)}&filtervalues={string.Join(",", values)}&operatortypes={string.Join(",", operators)}";
+    }
 
-            return $"{endpoint.Connector}?filterfieldids={string.Join(",", fields)}&filtervalues={string.Join(",", values)}&operatortypes={string.Join(",", operators)}";
-        }
+    private static string PaginateEndpoint(string source, int skip, int take)
+    {
+        char separator = source.Contains('?') ? '&' : '?';
 
-        private static string PaginateEndpoint(string source, int skip, int take)
-        {
-            char separator = source.Contains("?") ? '&' : '?';
-            return $"{source}{separator}skip={skip}&take={take}";
-        }
+        return $"{source}{separator}skip={skip}&take={take}";
     }
 }
