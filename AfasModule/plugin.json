@@ -1,0 +1,5 @@
+{
+  "name": "AFAS",
+  "Description": "Fetch values from AFAS api",
+  "executable": "Afas.exe"
+}

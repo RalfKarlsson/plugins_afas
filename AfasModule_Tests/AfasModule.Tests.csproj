@@ -6,14 +6,14 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1"/>
-        <PackageReference Include="MSTest.TestAdapter" Version="3.6.1"/>
-        <PackageReference Include="MSTest.TestFramework" Version="3.6.1"/>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+        <PackageReference Include="MSTest.TestAdapter" Version="3.10.2" />
+        <PackageReference Include="MSTest.TestFramework" Version="3.10.2" />
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Afas.Core\Afas.Core.csproj"/>
-        <ProjectReference Include="..\AfasModule\AfasModule.csproj"/>
+        <ProjectReference Include="..\Afas.Core\Afas.Core.csproj" />
+        <ProjectReference Include="..\AfasModule\AfasModule.csproj" />
     </ItemGroup>
 
 </Project>
