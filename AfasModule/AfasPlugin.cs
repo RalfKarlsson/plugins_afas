@@ -1,12 +1,37 @@
 ﻿using Afas.Core.Database;
 using Afas.Core.Execution;
+using AfasModule.Shim.Module;
+using AfasModule.Shim.Parser;
 using Integration.Core;
 using PluginInterface;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace AfasModule;
 
+public static class Program
+{
+    public static void Main(string[] args)
+    {
+        Arguments arguments = ArgumentParser.FromArgs(args);
+
+        Plugin module = new AfasPlugin();
+
+        ExecuteResult resultArguments = ExecuteModule.Execute(
+            module, arguments
+        );
+
+        if (resultArguments.HasErrors)
+        {
+            IEnumerable<string> errors = resultArguments.GetAllArguments().Where(item => item.Key.StartsWith("ERROR"))
+                .Select(item => item.Value);
+
+            Console.Error.WriteLine(string.Join("\n", errors));
+        }
+    }
+}
 public class AfasPlugin : AsyncPlugin
 {
     public override string Name => "AFAS";

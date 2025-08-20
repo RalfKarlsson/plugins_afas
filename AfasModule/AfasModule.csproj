@@ -2,17 +2,27 @@
 
     <PropertyGroup>
         <TargetFramework>net8.0</TargetFramework>
-        <OutputType>Library</OutputType>
+        <OutputType>Exe</OutputType>
         <RootNamespace>AfasModule</RootNamespace>
-        <AssemblyName>AfasModule</AssemblyName>
+        <AssemblyName>Afas</AssemblyName>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Integration.Core" Version="2.0.0"/>
+        <PackageReference Include="Integration.Core" Version="2.0.0" />
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Afas.Core\Afas.Core.csproj"/>
+        <ProjectReference Include="..\Afas.Core\Afas.Core.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Update="plugin.json">
+        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      </None>
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Update="Microsoft.CodeAnalysis.NetAnalyzers" Version="9.0.0" />
     </ItemGroup>
 
 </Project>
